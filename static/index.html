@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TugType</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Log in / create account -->
+  <main id="auth" class="screen narrow">
+    <h1>TugType</h1>
+    <p class="tagline">Type faster than the other team and pull the rope to your side.</p>
+    <form id="auth-form" class="stack">
+      <label for="auth-name">Username</label>
+      <input id="auth-name" maxlength="16" autocomplete="username" required>
+      <label for="auth-pass">Password</label>
+      <input id="auth-pass" type="password" minlength="6" maxlength="64" autocomplete="current-password" required>
+      <p id="auth-error" role="alert"></p>
+      <div class="row">
+        <button type="submit">Log in</button>
+        <button type="button" id="register-btn" class="secondary">Create account</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- Lobby -->
+  <main id="home" class="screen" hidden>
+    <header class="topbar">
+      <h1 class="logo">TugType</h1>
+      <div class="me">
+        <canvas id="me-preview" width="56" height="64" aria-hidden="true"></canvas>
+        <div>
+          <strong id="me-name"></strong>
+          <div id="me-rank" class="muted"></div>
+        </div>
+        <button id="sound-toggle" class="secondary small"></button>
+        <button id="logout" class="secondary small">Log out</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>Play</h2>
+      <div class="row">
+        <label for="language">Words</label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="id">Bahasa Indonesia</option>
+        </select>
+      </div>
+      <fieldset id="size-picker">
+        <legend>Match format</legend>
+        <label><input type="radio" name="size" value="1" checked> 1v1</label>
+        <label><input type="radio" name="size" value="2"> 2v2</label>
+        <label><input type="radio" name="size" value="3"> 3v3</label>
+        <label><input type="radio" name="size" value="4"> 4v4</label>
+        <label><input type="radio" name="size" value="5"> 5v5</label>
+      </fieldset>
+      <div class="row">
+        <button id="find-match">Find ranked match</button>
+        <button id="create-room" class="secondary">Create private room</button>
+      </div>
+      <p class="muted">Ranked matches change your rating in the chosen format only. Private rooms and tournaments are unranked.</p>
+      <div class="row">
+        <label for="t-capacity">Tournament</label>
+        <select id="t-capacity">
+          <option value="4">4 players</option>
+          <option value="8">8 players</option>
+        </select>
+        <button id="create-tournament" class="secondary">Create tournament</button>
+      </div>
+      <p id="queue-status" role="status"></p>
+      <button id="cancel-queue" class="secondary" hidden>Cancel search</button>
+      <form id="join-form" class="row">
+        <label for="join-code">Have a room or tournament code?</label>
+        <input id="join-code" maxlength="4" autocomplete="off" spellcheck="false" required>
+        <button type="submit" class="secondary">Join room</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Your character</h2>
+      <div class="avatar-editor">
+        <canvas id="avatar-preview" width="160" height="170" aria-label="Character preview"></canvas>
+        <div class="stack">
+          <span class="label">Color</span>
+          <div id="swatches" class="swatches"></div>
+          <div class="parts">
+            <label for="hat">Hat</label><select id="hat"></select>
+            <label for="face">Face</label><select id="face"></select>
+            <label for="outfit">Outfit</label><select id="outfit"></select>
+            <label for="effect">Pull effect</label><select id="effect"></select>
+          </div>
+          <button id="save-avatar" class="small">Save look</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Leaderboard</h2>
+      <div class="row">
+        <label for="lb-size">Format</label>
+        <select id="lb-size">
+          <option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option>
+          <option value="4">4v4</option><option value="5">5v5</option>
+        </select>
+      </div>
+      <table id="leaderboard">
+        <thead><tr><th>#</th><th>Player</th><th>Rank</th><th>Points</th><th>W / L</th></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+      <p id="lb-empty" class="muted" hidden>No ranked matches played in this format yet.</p>
+    </section>
+  </main>
+
+  <!-- Private room -->
+  <main id="room" class="screen narrow" hidden>
+    <p class="muted">Room code</p>
+    <div class="code-row">
+      <div id="room-code" class="code" aria-label="Room code"></div>
+      <button id="copy-code" class="secondary">Copy</button>
+    </div>
+    <p class="tagline">Share this code. Friends enter it under "Have a room code?" on the main page.<br>
+      <span id="room-format"></span> &middot; <span id="room-language"></span></p>
+    <div class="teams">
+      <section class="team team-a">
+        <h2>Red team</h2>
+        <ul id="team-A"></ul>
+        <button id="join-team-A">Join red</button>
+      </section>
+      <section class="team team-b">
+        <h2>Blue team</h2>
+        <ul id="team-B"></ul>
+        <button id="join-team-B">Join blue</button>
+      </section>
+    </div>
+    <p id="unassigned" role="status"></p>
+    <div class="row">
+      <button id="start-room" hidden disabled>Start match</button>
+      <button id="leave-room" class="secondary">Leave room</button>
+    </div>
+  </main>
+
+  <!-- Tournament -->
+  <main id="tournament" class="screen" hidden>
+    <p class="muted">Tournament code</p>
+    <div class="code-row">
+      <div id="t-code" class="code" aria-label="Tournament code"></div>
+      <button id="t-copy" class="secondary">Copy</button>
+    </div>
+    <p id="t-info" class="tagline"></p>
+    <div id="t-players" class="chips"></div>
+    <div id="bracket" class="bracket"></div>
+    <p id="t-status" class="status" role="status"></p>
+    <div class="row">
+      <button id="t-start" hidden disabled>Start tournament</button>
+      <button id="t-leave" class="secondary">Leave tournament</button>
+    </div>
+  </main>
+
+  <!-- Match -->
+  <main id="game" class="screen" hidden>
+    <div id="arena-panel" class="arena-panel">
+      <canvas id="arena" aria-label="Tug of war arena"></canvas>
+      <div id="timer" aria-live="off"></div>
+      <div id="banner" aria-hidden="true"></div>
+      <div id="overlay" hidden>
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p>
+        <p id="overlay-rank"></p>
+        <p id="overlay-mvp"></p>
+        <button id="back-to-lobby" hidden>Back to lobby</button>
+      </div>
+    </div>
+    <div id="wall-wrap">
+      <div id="combo" hidden aria-live="off"></div>
+      <div id="wall" aria-label="Words to type"></div>
+      <input id="typing" class="capture" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the words shown above" disabled>
+    </div>
+    <p class="muted hint">Just start typing. Press space to move to the next word.</p>
+    <div id="watch-bar">
+      <span>You are watching this match live.</span>
+      <button id="stop-watching" class="secondary">Stop watching</button>
+    </div>
+  </main>
+
+  <div id="reconnecting" role="alert" hidden><span class="spinner"></span><span id="reconnect-text"></span></div>
+  <div id="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
